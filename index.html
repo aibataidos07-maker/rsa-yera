@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>RSA Кибер-квест</title>
+  <style>
+    :root{
+      --bg0:#070a10; --bg1:#0b1220;
+      --line: rgba(255,255,255,.12);
+      --text: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.68);
+      --good:#22c55e; --bad:#ef4444;
+      --accent3:#22d3ee;
+      --shadow: 0 24px 70px rgba(0,0,0,.55);
+      --radius: 22px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Noto Sans";
+      color:var(--text);
+      background:
+        radial-gradient(1000px 700px at 20% 10%, rgba(96,165,250,.22), transparent 55%),
+        radial-gradient(900px 700px at 80% 0%, rgba(167,139,250,.18), transparent 55%),
+        radial-gradient(900px 700px at 70% 90%, rgba(34,211,238,.12), transparent 50%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      overflow-x:hidden;
+    }
+    body::before{
+      content:""; position:fixed; inset:0;
+      background:
+        linear-gradient(to right, rgba(255,255,255,.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,.06) 1px, transparent 1px);
+      background-size: 44px 44px;
+      opacity:.08; pointer-events:none;
+      mask-image: radial-gradient(600px 600px at 50% 20%, black 25%, transparent 70%);
+    }
+    .wrap{min-height:100%;display:flex;align-items:center;justify-content:center;padding:28px 18px}
+    .card{
+      width:min(980px, 100%);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      box-shadow: var(--shadow);
+      position:relative; overflow:hidden;
+    }
+    header{
+      position:relative;
+      padding: 26px 26px 14px;
+      display:flex; gap:18px;
+      align-items:flex-start; justify-content:space-between;
+      border-bottom:1px solid rgba(255,255,255,.10);
+    }
+    .brand{display:flex;flex-direction:column;gap:6px}
+    .badge{
+      display:inline-flex;align-items:center;gap:10px;width:max-content;
+      padding:8px 12px;border-radius:999px;
+      background: rgba(34,211,238,.10);
+      border: 1px solid rgba(34,211,238,.25);
+      color: rgba(255,255,255,.90);
+      letter-spacing:.2px;font-size:13px;
+    }
+    .dot{width:9px;height:9px;border-radius:50%;background: var(--accent3);
+      box-shadow: 0 0 18px rgba(34,211,238,.8);
+      animation: pulse 1.6s ease-in-out infinite;}
+    @keyframes pulse{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.35);opacity:.6}}
+    h1{margin:0;font-size: clamp(20px, 2.3vw, 30px);line-height:1.15;}
+    .subtitle{margin:0;color:var(--muted);font-size:14px;line-height:1.4;max-width: 90ch;}
+
+    .hud{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;align-items:center;margin-top:4px}
+    .pill{
+      display:inline-flex;align-items:center;gap:8px;
+      padding:9px 12px;border-radius:999px;
+      background: rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.10);
+      color: rgba(255,255,255,.86);
+      font-size:13px;
+    }
+    .pill b{font-weight:650}
+    .pill .k{color: rgba(255,255,255,.70)}
+    .pill.good{border-color: rgba(34,197,94,.30); background: rgba(34,197,94,.10)}
+    .pill.bad{border-color: rgba(239,68,68,.30); background: rgba(239,68,68,.10)}
+
+    main{position:relative;padding: 22px 26px 26px;display:grid;grid-template-columns: 1.1fr .9fr;gap:18px}
+    @media (max-width: 860px){main{grid-template-columns:1fr}.hud{justify-content:flex-start}}
+    .panel{border:1px solid rgba(255,255,255,.10);background: rgba(255,255,255,.05);border-radius:18px;padding:16px}
+
+    .terminal{position:relative;overflow:hidden}
+    .termTop{
+      display:flex;align-items:center;justify-content:space-between;gap:12px;
+      padding: 10px 12px;border-bottom:1px solid rgba(255,255,255,.10);
+      margin:-16px -16px 12px;background: rgba(0,0,0,.20);
+    }
+    .lights{display:flex;gap:7px}
+    .light{width:10px;height:10px;border-radius:50%;background: rgba(255,255,255,.20)}
+    .light.r{background: rgba(239,68,68,.55)}
+    .light.y{background: rgba(234,179,8,.55)}
+    .light.g{background: rgba(34,197,94,.55)}
+    .type{
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace;
+      font-size: 13.5px;color: rgba(255,255,255,.86);line-height: 1.55;white-space:pre-wrap;min-height: 154px;
+    }
+
+    .qa{display:flex;flex-direction:column;gap:12px}
+    .kv{display:grid;grid-template-columns: 1fr 1fr;gap:10px}
+    .kv .box{padding:12px;border-radius:16px;border:1px solid rgba(255,255,255,.10);background: rgba(0,0,0,.18)}
+    .kv .label{color: rgba(255,255,255,.62);font-size:12px;margin-bottom:6px}
+    .kv .value{font-size: 16px;font-weight: 750;letter-spacing:.2px;word-break:break-word}
+
+    .inputRow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    input{
+      flex:1;min-width: 180px;padding: 13px 14px;border-radius: 14px;
+      border:1px solid rgba(255,255,255,.14);background: rgba(0,0,0,.25);
+      color: rgba(255,255,255,.92);outline:none;font-size:14px;
+    }
+    .btn{
+      padding: 12px 14px;border-radius: 14px;border:1px solid rgba(255,255,255,.14);
+      background: linear-gradient(180deg, rgba(96,165,250,.24), rgba(167,139,250,.16));
+      color: rgba(255,255,255,.92);font-weight: 720;
+      cursor:pointer;
+    }
+    .btn.danger{background: rgba(239,68,68,.12);border-color: rgba(239,68,68,.30)}
+    .toast{
+      margin-top: 10px;padding: 12px 12px;border-radius: 16px;
+      border:1px solid rgba(255,255,255,.12);background: rgba(0,0,0,.18);
+      font-size: 13px;line-height: 1.45;
+    }
+    .toast.good{border-color: rgba(34,197,94,.30);background: rgba(34,197,94,.10)}
+    .toast.bad{border-color: rgba(239,68,68,.30);background: rgba(239,68,68,.10)}
+    .shake{animation: shake .22s linear 1}
+    @keyframes shake{0%{transform:translateX(0)}25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-4px)}100%{transform:translateX(0)}}
+
+    .langRow{display:flex;gap:8px;align-items:center}
+    .toggle{
+      padding:8px 10px;border-radius: 999px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.06);
+      color: rgba(255,255,255,.85);
+      cursor:pointer;
+      font-size:12px;
+    }
+    .toggle.active{border-color: rgba(34,211,238,.35); background: rgba(34,211,238,.12)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <header>
+        <div class="brand">
+          <div class="badge"><span class="dot"></span> RSA MINI ОЙЫН • 3 ЭТАП (КАЛЬКУЛЯТОРҒА ЫҢҒАЙЛЫ)</div>
+          <h1>RSA Кибер-квест</h1>
+          <p class="subtitle">
+            1-этап: Шифрлау (M→C). 2-этап: d табу (p,q,e).
+            3-этап: RSA-ны бұзу (brute-force) — M=1..25, e=5, n=91. Үлкен сан шықпайды: M^2, M^4, M^5 қадамымен mod алып отырасың.
+            Барлығы тәуелсіз (бір-біріне байланыссыз). Уақыт: 3 минут.
+          </p>
+        </div>
+        <div class="hud">
+          <div class="pill"><span class="k" id="lblLevel">Этап</span> <b id="hudLevel">1</b></div>
+          <div class="pill"><span class="k" id="lblTry">Әрекет</span> <b id="hudTry">0</b></div>
+          <div class="pill" id="hudTimerPill"><span class="k" id="lblTimer">Уақыт</span> <b id="hudTimer">180</b>s</div>
+          <div class="langRow">
+            <button class="toggle active" id="btnKk">Қазақша</button>
+            <button class="toggle" id="btnRu">Русский</button>
+          </div>
+        </div>
+      </header>
+
+      <main>
+        <section class="panel terminal">
+          <div class="termTop">
+            <div class="lights">
+              <span class="light r"></span>
+              <span class="light y"></span>
+              <span class="light g"></span>
+            </div>
+            <div class="pill" style="padding:7px 10px;font-size:12px;">
+              <span class="k" id="lblStatus">Күйі</span> <b id="hudStatus">ҚҰЛЫПТАУЛЫ</b>
+            </div>
+          </div>
+          <div class="type" id="terminal"></div>
+        </section>
+
+        <section class="panel qa">
+          <div class="kv">
+            <div class="box">
+              <div class="label" id="box1label">Берілгендер</div>
+              <div class="value" id="box1value">—</div>
+            </div>
+            <div class="box">
+              <div class="label" id="box2label">Тапсырма</div>
+              <div class="value" id="box2value">—</div>
+            </div>
+          </div>
+
+          <div class="inputRow">
+            <input id="answer" inputmode="numeric" placeholder="Жауап енгіз" autocomplete="off" />
+            <button class="btn" id="btnCheck">Тексеру</button>
+            <button class="btn danger" id="btnReset">Қайта бастау</button>
+          </div>
+
+          <div class="toast" id="toast">Ойын басталды. 3 этапты толық өткен адам жеңеді! 🏆</div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    // =============================
+    // SETTINGS
+    // =============================
+    const TIME_LIMIT = 180;           // 3 минут
+    const FINAL_CODE = "AKTOBE-7";    // финал коды
+
+    // =============================
+    // RSA HELPERS
+    // =============================
+    function modPow(base, exp, mod){
+      let res = 1;
+      let b = ((base % mod) + mod) % mod;
+      let e = exp;
+      while(e > 0){
+        if(e & 1) res = (res * b) % mod;
+        b = (b * b) % mod;
+        e >>= 1;
+      }
+      return res;
+    }
+    function egcd(a, b){
+      if(b === 0) return {g:a, x:1, y:0};
+      const t = egcd(b, a % b);
+      return {g:t.g, x:t.y, y:t.x - Math.floor(a/b) * t.y};
+    }
+    function modInv(a, m){
+      const t = egcd(a, m);
+      if(t.g !== 1) return null;
+      return ((t.x % m) + m) % m;
+    }
+
+    // =============================
+    // TASK POOLS (INDEPENDENT)
+    // =============================
+
+    // Этап 1: Шифрование (дано M,e,n -> найти C)
+    // Орташа, калькулятормен болады.
+    const POOL_ENCRYPT = [
+      {M:7,  e:3,  n:55},
+      {M:9,  e:3,  n:55},
+      {M:11, e:3,  n:55},
+      {M:6,  e:5,  n:91},
+      {M:7,  e:5,  n:91},
+      {M:9,  e:5,  n:91},
+      {M:5,  e:7,  n:77},
+      {M:6,  e:7,  n:77},
+    ].map(t => ({...t, answer: String(modPow(t.M, t.e, t.n))}));
+
+    // Этап 2: Найти d (дано p,q,e -> найти d)
+    // d тым үлкен емес қылып таңдадым.
+    const POOL_FIND_D = [
+      {p:3, q:11, e:3},   // phi=20, d=7
+      {p:5, q:11, e:3},   // phi=40, d=27
+      {p:7, q:11, e:11},  // phi=60, d=11
+      {p:7, q:13, e:5},   // phi=72, d=29
+      {p:7, q:13, e:7},   // phi=72, d=31
+      {p:5, q:7,  e:5},   // phi=24, d=5
+    ].map(t => {
+      const phi = (t.p - 1) * (t.q - 1);
+      const d = modInv(t.e, phi);
+      return {...t, phi, d, answer: String(d)};
+    });
+
+    // ✅ Этап 3: “орташа” crack — калькулятормен ыңғайлы
+    // Берілген: C, e=5, n=91. Табу: M (M=1..25).
+    // Есептеу лайфхак: M^2 mod 91, M^4 mod 91, M^5 = M^4*M mod 91.
+    const POOL_CRACK_CALC = [
+      {e:5, n:91, C:32, answer:"2"},
+      {e:5, n:91, C:61, answer:"3"},
+      {e:5, n:91, C:23, answer:"4"},
+      {e:5, n:91, C:31, answer:"5"},
+      {e:5, n:91, C:41, answer:"6"},
+      {e:5, n:91, C:63, answer:"7"},
+      {e:5, n:91, C:8,  answer:"8"},
+      {e:5, n:91, C:81, answer:"9"},
+      {e:5, n:91, C:82, answer:"10"},
+      {e:5, n:91, C:72, answer:"11"},
+      {e:5, n:91, C:38, answer:"12"},
+      {e:5, n:91, C:13, answer:"13"},
+      {e:5, n:91, C:14, answer:"14"},
+      {e:5, n:91, C:71, answer:"15"},
+      {e:5, n:91, C:74, answer:"16"},
+      {e:5, n:91, C:75, answer:"17"},
+      {e:5, n:91, C:44, answer:"18"},
+      {e:5, n:91, C:80, answer:"19"},
+      {e:5, n:91, C:76, answer:"20"},
+      {e:5, n:91, C:21, answer:"21"},
+      {e:5, n:91, C:29, answer:"22"},
+      {e:5, n:91, C:4,  answer:"23"},
+      {e:5, n:91, C:33, answer:"24"},
+      {e:5, n:91, C:51, answer:"25"},
+    ];
+
+    // =============================
+    // BUILD 3 LEVELS
+    // =============================
+    let LEVELS = [];
+    function randPick(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
+
+    function buildLevelsForRun(){
+      const t1 = randPick(POOL_ENCRYPT);
+      const t2 = randPick(POOL_FIND_D);
+      const t3 = randPick(POOL_CRACK_CALC);
+
+      LEVELS = [
+        {
+          level: 1,
+          answer: t1.answer,
+          box1_kk:"Берілгендер", box1_ru:"Дано",
+          box2_kk:"Тапсырма",   box2_ru:"Задача",
+          box1_text: `M=${t1.M} • e=${t1.e} • n=${t1.n}`,
+          box2_text: `C = M^e mod n → C=?`,
+          story_kk: [
+            "🟩 1-ЭТАП: ШИФРЛАУ (тәуелсіз)",
+            "Берілген M, e, n бойынша C табасың.",
+            "",
+            `M = ${t1.M}`,
+            `e = ${t1.e}`,
+            `n = ${t1.n}`,
+            "",
+            "Тапсырма: C = M^e mod n.",
+            "Жауап: тек C енгіз."
+          ],
+          story_ru: [
+            "🟩 ЭТАП 1: ШИФРОВАНИЕ (независимый)",
+            "По M, e, n нужно найти C.",
+            "",
+            `M = ${t1.M}`,
+            `e = ${t1.e}`,
+            `n = ${t1.n}`,
+            "",
+            "Задача: C = M^e mod n.",
+            "Ответ: введи C."
+          ],
+        },
+        {
+          level: 2,
+          answer: t2.answer,
+          box1_kk:"Берілгендер", box1_ru:"Дано",
+          box2_kk:"Тапсырма",   box2_ru:"Задача",
+          box1_text: `p=${t2.p} • q=${t2.q} • e=${t2.e}`,
+          box2_text: `d = inv(e) mod φ(n) → d=?`,
+          story_kk: [
+            "🟨 2-ЭТАП: d ТАБУ (тәуелсіз)",
+            "Берілген p, q, e бойынша d табасың.",
+            "",
+            `p = ${t2.p}, q = ${t2.q}`,
+            `e = ${t2.e}`,
+            "",
+            "Қадамдар:",
+            "1) n = p*q",
+            "2) φ(n) = (p-1)(q-1)",
+            "3) d = e^{-1} mod φ(n)",
+            "",
+            "Жауап: тек d енгіз."
+          ],
+          story_ru: [
+            "🟨 ЭТАП 2: НАЙТИ d (независимый)",
+            "По p, q, e нужно найти d.",
+            "",
+            `p = ${t2.p}, q = ${t2.q}`,
+            `e = ${t2.e}`,
+            "",
+            "Шаги:",
+            "1) n = p*q",
+            "2) φ(n) = (p-1)(q-1)",
+            "3) d = e^{-1} mod φ(n)",
+            "",
+            "Ответ: введи d."
+          ],
+        },
+        {
+          level: 3,
+          answer: t3.answer,
+          box1_kk:"Берілгендер", box1_ru:"Дано",
+          box2_kk:"Тапсырма",   box2_ru:"Задача",
+          box1_text: `C=${t3.C} • e=${t3.e} • n=${t3.n}`,
+          box2_text: `M=1..25 тексер: M^5 mod 91 = C`,
+          story_kk: [
+            "🟥 3-ЭТАП: RSA-НЫ БҰЗУ (калькуляторға ыңғайлы)",
+            "Brute-force: ",
+            "Сандар тым кішкентай емес (n=91), бірақ үлкен болып кетпейді.",
+            "",
+            `C = ${t3.C}`,
+            `e = ${t3.e}`,
+            `n = ${t3.n}`,
+            "",
+            "Лайфхак (калькулятор):",
+            "1) a = M^2 mod 91",
+            "2) b = a^2 mod 91  (яғни M^4 mod 91)",
+            "3) C' = (b*M) mod 91  (яғни M^5 mod 91)",
+            "",
+            "Тапсырма: M^5 mod 91 = C болатын M тап. Жауап: тек M енгіз."
+          ],
+          story_ru: [
+            "🟥 ЭТАП 3: ВЗЛОМ (удобно на калькуляторе)",
+            "Brute-force: ",
+            "Числа не слишком маленькие (n=91), но и не огромные.",
+            "",
+            `C = ${t3.C}`,
+            `e = ${t3.e}`,
+            `n = ${t3.n}`,
+            "",
+            "Лайфхак:",
+            "1) a = M^2 mod 91",
+            "2) b = a^2 mod 91 (M^4 mod 91)",
+            "3) C' = (b*M) mod 91 (M^5 mod 91)",
+            "",
+            "Найди M, где M^5 mod 91 = C. Ответ: введи M."
+          ],
+        },
+      ];
+    }
+
+    // =============================
+    // UI / ENGINE
+    // =============================
+    const el = (id) => document.getElementById(id);
+    const terminal = el("terminal");
+    const hudLevel = el("hudLevel");
+    const hudTry = el("hudTry");
+    const hudTimer = el("hudTimer");
+    const hudStatus = el("hudStatus");
+    const box1label = el("box1label");
+    const box2label = el("box2label");
+    const box1value = el("box1value");
+    const box2value = el("box2value");
+    const answer = el("answer");
+    const toast = el("toast");
+    const hudTimerPill = el("hudTimerPill");
+
+    let tries = 0;
+    let levelIndex = 0;
+    let t = TIME_LIMIT;
+    let timer = null;
+    let lang = "kk";
+
+    const I18N = {
+      kk: {
+        lblLevel: "Этап",
+        lblTry: "Әрекет",
+        lblTimer: "Уақыт",
+        lblStatus: "Күйі",
+        btnCheck: "Тексеру",
+        btnReset: "Қайта бастау",
+        toastStart: "Ойын басталды. 3 этапты толық өткен адам жеңеді! 🏆",
+        toastCorrect: "✅ Дұрыс!",
+        toastWrong: "❌ Қате. Қайта есептеп көр.",
+        toastTime: "⛔ Уақыт бітті. Қайта бастау бас!",
+        toastTimerStop: "⏳ Таймер тоқтап тұр. Қайта бастау бас!",
+        statusLocked: "ҚҰЛЫПТАУЛЫ",
+        statusUnlocked: "АШЫҚ",
+        finalTitle: "✅ ЖЕҢІС!",
+        finalSubtitle: "Сен 3 этапты да өттің!",
+        finalCode: "🎉 ФИНАЛ КОД:",
+        finalDone: "🏁 Дайын! Кодты ұйымдастырушыға айт."
+      },
+      ru: {
+        lblLevel: "Этап",
+        lblTry: "Попытки",
+        lblTimer: "Время",
+        lblStatus: "Статус",
+        btnCheck: "Проверить",
+        btnReset: "Заново",
+        toastStart: "Игра началась. Побеждает тот, кто пройдет 3 этапа! 🏆",
+        toastCorrect: "✅ Верно!",
+        toastWrong: "❌ Неверно. Пересчитай.",
+        toastTime: "⛔ Время вышло. Нажми Заново!",
+        toastTimerStop: "⏳ Таймер остановлен. Нажми Заново!",
+        statusLocked: "ЗАКРЫТО",
+        statusUnlocked: "ОТКРЫТО",
+        finalTitle: "✅ ПОБЕДА!",
+        finalSubtitle: "Ты прошел все 3 этапа!",
+        finalCode: "🎉 ФИНАЛЬНЫЙ КОД:",
+        finalDone: "🏁 Готово! Скажи код организатору."
+      }
+    };
+
+    function typeLines(lines, speed=12){
+      terminal.textContent = "";
+      let i = 0;
+      const text = lines.join("\n");
+      const interval = setInterval(() => {
+        terminal.textContent = text.slice(0, i++);
+        terminal.scrollTop = terminal.scrollHeight;
+        if(i > text.length) clearInterval(interval);
+      }, speed);
+    }
+
+    function setToast(msg, kind=""){
+      toast.className = "toast" + (kind ? " " + kind : "");
+      toast.textContent = msg;
+    }
+
+    function stopTimer(){
+      if(timer) clearInterval(timer);
+      timer = null;
+    }
+
+    function startTimer(){
+      stopTimer();
+      t = TIME_LIMIT;
+      hudTimer.textContent = t;
+      hudTimerPill.className = "pill";
+      timer = setInterval(() => {
+        t--;
+        hudTimer.textContent = t;
+        if(t <= 30) hudTimerPill.className = "pill bad";
+        if(t <= 0){
+          stopTimer();
+          setToast(I18N[lang].toastTime, "bad");
+          shakeCard();
+        }
+      }, 1000);
+    }
+
+    function shakeCard(){
+      const card = document.querySelector(".card");
+      card.classList.remove("shake");
+      void card.offsetWidth;
+      card.classList.add("shake");
+    }
+
+    function applyLanguage(){
+      const T = I18N[lang];
+      el("lblLevel").textContent = T.lblLevel;
+      el("lblTry").textContent = T.lblTry;
+      el("lblTimer").textContent = T.lblTimer;
+      el("lblStatus").textContent = T.lblStatus;
+      el("btnCheck").textContent = T.btnCheck;
+      el("btnReset").textContent = T.btnReset;
+
+      const L = LEVELS[levelIndex];
+      box1label.textContent = (lang === "kk" ? L.box1_kk : L.box1_ru);
+      box2label.textContent = (lang === "kk" ? L.box2_kk : L.box2_ru);
+      typeLines(lang === "kk" ? L.story_kk : L.story_ru, 10);
+
+      el("btnKk").classList.toggle("active", lang === "kk");
+      el("btnRu").classList.toggle("active", lang === "ru");
+    }
+
+    function loadLevel(idx){
+      levelIndex = idx;
+      tries = 0;
+      hudTry.textContent = tries;
+
+      const L = LEVELS[levelIndex];
+      hudLevel.textContent = L.level;
+
+      box1label.textContent = (lang === "kk" ? L.box1_kk : L.box1_ru);
+      box2label.textContent = (lang === "kk" ? L.box2_kk : L.box2_ru);
+
+      box1value.textContent = L.box1_text;
+      box2value.textContent = L.box2_text;
+
+      hudStatus.textContent = I18N[lang].statusLocked;
+      setToast(I18N[lang].toastStart);
+
+      typeLines(lang === "kk" ? L.story_kk : L.story_ru, 10);
+      answer.value = "";
+      answer.focus();
+      startTimer();
+    }
+
+    function success(){
+      stopTimer();
+      setToast(I18N[lang].toastCorrect, "good");
+      hudStatus.textContent = I18N[lang].statusUnlocked;
+
+      if(levelIndex < LEVELS.length - 1){
+        setTimeout(() => loadLevel(levelIndex + 1), 950);
+      } else {
+        setTimeout(() => showFinal(), 900);
+      }
+    }
+
+    function showFinal(){
+      const T = I18N[lang];
+      const lines = [
+        T.finalTitle,
+        T.finalSubtitle,
+        "",
+        T.finalCode,
+        `>>> ${FINAL_CODE} <<<`,
+        "",
+        (lang === "kk")
+          ? "Жеңімпаз осы кодты ұйымдастырушыға айтады ✅"
+          : "Победитель говорит этот код организатору ✅"
+      ];
+      typeLines(lines, 10);
+      setToast(T.finalDone, "good");
+      hudTimerPill.className = "pill good";
+      hudTimer.textContent = "OK";
+    }
+
+    function checkAnswer(){
+      if(!timer){
+        setToast(I18N[lang].toastTimerStop, "bad");
+        return;
+      }
+      const L = LEVELS[levelIndex];
+      const val = (answer.value || "").trim();
+
+      tries++;
+      hudTry.textContent = tries;
+
+      if(val === L.answer){
+        success();
+      } else {
+        setToast(I18N[lang].toastWrong, "bad");
+        shakeCard();
+      }
+    }
+
+    // Events
+    el("btnCheck").addEventListener("click", checkAnswer);
+    el("btnReset").addEventListener("click", () => { buildLevelsForRun(); loadLevel(0); });
+    answer.addEventListener("keydown", (e) => { if(e.key === "Enter") checkAnswer(); });
+
+    el("btnKk").addEventListener("click", () => { lang = "kk"; applyLanguage(); });
+    el("btnRu").addEventListener("click", () => { lang = "ru"; applyLanguage(); });
+
+    // Start
+    buildLevelsForRun();
+    loadLevel(0);
+  </script>
+</body>
+</html>
